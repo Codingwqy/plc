@@ -1,0 +1,41 @@
+name: build-exe
+
+# 推送代码或在 Actions 页面手动点 "Run workflow" 时触发
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest   # GitHub 提供的 x64 Windows，产出 x64 exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: 运行解析单元测试
+        run: python test_decode.py
+
+      - name: 打包 exe
+        run: pyinstaller --noconfirm --onefile --console --name plc_collector --collect-all snap7 plc_collector.py
+
+      - name: 整理交付目录
+        shell: cmd
+        run: |
+          mkdir "dist\PLC采集工具"
+          copy /Y "dist\plc_collector.exe" "dist\PLC采集工具\"
+          copy /Y "config.yaml" "dist\PLC采集工具\"
+          copy /Y "points.csv" "dist\PLC采集工具\"
+          copy /Y "使用说明.txt" "dist\PLC采集工具\"
+
+      - name: 上传成品
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLC采集工具
+          path: dist/PLC采集工具
